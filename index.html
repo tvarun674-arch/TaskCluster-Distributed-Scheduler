@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TaskCluster · Console</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f8;color:#142641;font:16px system-ui}
+main,nav{width:min(1080px,92%);margin:auto}header{background:#12243d;color:white}nav,section{display:flex;align-items:center;justify-content:space-between;gap:18px}nav{height:72px}b{font-size:21px;letter-spacing:-.6px}nav b:before{content:"◈";color:#61e0bc;margin-right:10px}#status{color:#8de5ca;font-size:14px}
+h1{font-size:clamp(28px,4vw,44px);letter-spacing:-1.5px;margin:42px 0 8px}p{color:#526781;margin:0 0 26px;line-height:1.6}
+article,form,aside{padding:23px;background:white;border:1px solid #dce3ec;border-radius:14px;flex:1;min-width:0}
+small,label{display:block;font-size:14px;color:#526781;font-weight:550}strong{display:block;font-size:28px;margin-top:8px}
+.grid{display:grid;grid-template-columns:2fr 3fr;gap:18px;margin:18px 0}h2{font-size:19px;margin:0 0 20px}
+input,button{width:100%;border:1px solid #bccadb;padding:12px;border-radius:7px;font:inherit;margin:6px 0 15px;color:#142641}
+button{background:#1558bd;color:white;border:0;font-weight:600;cursor:pointer;margin-bottom:0}button:hover{background:#104898}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.7 monospace;color:#13584b}aside{background:#fbfdff}li{padding:11px 0;border-bottom:1px solid #dce3ec;font-size:14px}ul{list-style:none;padding:0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}section{gap:5px}article{padding:10px}small{font-size:12px}strong{font-size:21px}}
+</style>
+<header><nav><b>TaskCluster</b><span id="status">Connecting…</span></nav></header>
+<main><h1>Job queue</h1><p>Choose submit, claim, finish or counts. To finish a job, enter its ID and the lease token returned by claim. Leases last 30 seconds.</p>
+<section><article><small>Operations</small><strong id="requests">0</strong></article><article><small>Rejected</small><strong id="rejected">0</strong></article><article><small>Last run (ms)</small><strong id="last_ms">—</strong></article></section>
+<div class="grid"><form><h2>Parameters</h2><label>Action<input required maxlength="512" name="action" value="submit"></label><label>Job<input required maxlength="512" name="job" value="weekly-report"></label><label>Priority<input required maxlength="512" name="priority" value="5"></label><label>Token<input required maxlength="512" name="token" value="unused"></label><button>Run operation</button></form>
+<aside><h2>Result</h2><pre aria-live="polite">Run the example to see the response.</pre></aside></div>
+<article><h2>Recent activity</h2><ul></ul><small>Last five operations in this tab</small></article></main>
+<script>
+const $=s=>document.querySelector(s);
+async function refresh(){
+ try{
+ const data=await (await fetch('/metrics')).json();
+ for(const [key,value] of Object.entries(data)) $('#'+key).textContent=value;
+ $('#status').textContent='● Online';
+ }catch{$('#status').textContent='Offline'}
+}
+$('form').onsubmit=async event=>{
+ event.preventDefault();
+ $('button').disabled=true;
+ try{
+ const body=JSON.stringify(Object.fromEntries(new FormData($('form'))));
+ const r=await fetch('/api/run',{method:'POST',headers:{'Content-Type':'application/json'},body});
+ const result=await r.json();
+ $('pre').textContent=JSON.stringify(result,null,2);
+ const item=document.createElement('li');
+ item.textContent=new Date().toLocaleTimeString()+'  ·  Run operation  ·  HTTP '+r.status;
+ $('ul').prepend(item);
+ if($('ul').children.length>5)$('ul').lastChild.remove();
+ }catch{$('pre').textContent='Connection failed. Check the server.'}
+ finally{$('button').disabled=false;refresh()}
+};
+refresh();setInterval(refresh,5000);
+</script></html>
