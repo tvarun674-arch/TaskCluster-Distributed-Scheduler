@@ -1,0 +1,14 @@
+>>> from scheduler import *
+>>> now = 0
+>>> q = Queue(":memory:", lambda: now)
+>>> q.submit("daily"), q.submit("urgent", 9), q.submit("daily")
+(1, 1, 0)
+>>> job, old = q.claim()
+>>> job
+'urgent'
+>>> now = 31
+>>> job, new = q.claim()
+>>> q.finish(job, old), q.finish(job, new)
+(0, 1)
+>>> q.counts()
+{'done': 1, 'ready': 1}
